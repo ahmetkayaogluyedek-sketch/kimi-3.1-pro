@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1120">
+<title>Kimi AI</title>
+<style>
+:root{
+  --night:#0d1120; --panel:#161b30; --raise:#1e2540; --line:#2a3254;
+  --moon:#eceff8; --mist:#99a2c4; --gold:#e9c880; --gold-ink:#2a2110; --err:#ff8a8a;
+  --serif:Georgia,"Times New Roman",serif; --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--night);color:var(--moon);font-family:var(--sans)}
+body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0);overflow:hidden}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.crescent{width:30px;height:30px;border-radius:50%;background:var(--gold);position:relative;overflow:hidden;flex:none}
+.crescent::after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:var(--night);left:9px;top:-3px}
+header h1{font:600 20px var(--serif);margin:0;letter-spacing:.2px}
+header small{display:block;color:var(--mist);font-size:12px;margin-top:1px}
+header .sp{flex:1}
+.ib{background:none;border:1px solid var(--line);color:var(--mist);border-radius:10px;width:40px;height:40px;font-size:18px;cursor:pointer}
+.ib:active{background:var(--raise)}
+#chat{flex:1;overflow-y:auto;padding:18px 16px 8px;scroll-behavior:smooth}
+.empty{margin:12vh auto 0;max-width:420px;text-align:center}
+.empty h2{font:500 28px/1.25 var(--serif);margin:0 0 10px}
+.empty p{color:var(--mist);margin:0 0 22px;line-height:1.5}
+.chips{display:flex;flex-direction:column;gap:8px}
+.chip{background:var(--panel);border:1px solid var(--line);color:var(--moon);padding:12px 14px;border-radius:14px;text-align:left;font:inherit;font-size:14px;cursor:pointer}
+.chip:active{background:var(--raise)}
+.msg{max-width:760px;margin:0 auto 16px;display:flex;flex-direction:column}
+.msg.user{align-items:flex-end}
+.bubble{padding:11px 15px;border-radius:18px;line-height:1.55;font-size:15.5px;word-wrap:break-word;overflow-wrap:anywhere;max-width:92%}
+.user .bubble{background:var(--gold);color:var(--gold-ink);border-bottom-right-radius:5px;white-space:pre-wrap}
+.bot .bubble{background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:5px}
+.bot .bubble pre{background:#0a0e1c;border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow-x:auto;font-size:13px;margin:8px 0}
+.bot .bubble code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.bot .bubble :not(pre)>code{background:var(--raise);padding:1px 5px;border-radius:5px}
+.meta{font-size:12px;color:var(--mist);margin:4px 6px 0;display:flex;gap:12px}
+.meta button{background:none;border:0;color:var(--mist);font:inherit;padding:0;cursor:pointer;text-decoration:underline}
+.err{color:var(--err)}
+.dots span{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:var(--mist);animation:b 1.1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.25}40%{opacity:1}}
+form{display:flex;gap:10px;align-items:flex-end;padding:10px 14px 14px;border-top:1px solid var(--line);background:var(--night)}
+textarea{flex:1;resize:none;max-height:140px;min-height:46px;background:var(--panel);border:1px solid var(--line);color:var(--moon);border-radius:16px;padding:12px 14px;font:inherit;font-size:16px;outline:none}
+textarea:focus{border-color:var(--gold)}
+#send{width:46px;height:46px;border-radius:50%;border:0;background:var(--gold);color:var(--gold-ink);font-size:20px;font-weight:700;cursor:pointer;flex:none}
+#send:disabled{opacity:.4}
+dialog{width:min(92vw,460px);background:var(--panel);color:var(--moon);border:1px solid var(--line);border-radius:20px;padding:20px}
+dialog::backdrop{background:rgba(5,7,16,.7)}
+dialog h3{font:600 22px var(--serif);margin:0 0 14px}
+label{display:block;font-size:13px;color:var(--mist);margin:12px 0 5px}
+input,select{width:100%;background:var(--night);border:1px solid var(--line);color:var(--moon);border-radius:12px;padding:11px 12px;font:inherit;font-size:15px}
+input:focus,select:focus{outline:none;border-color:var(--gold)}
+.row{display:flex;gap:8px}.row>*{flex:1}.row .sm{flex:none}
+.btn{background:var(--raise);color:var(--moon);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font:inherit;cursor:pointer}
+.btn.pri{background:var(--gold);color:var(--gold-ink);border-color:var(--gold);font-weight:600}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.hint{font-size:12px;color:var(--mist);margin-top:6px;line-height:1.4}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="crescent"></div>
+  <div><h1>Kimi</h1><small id="modelLabel">model seçilmedi</small></div>
+  <div class="sp"></div>
+  <button class="ib" id="clearBtn" title="Yeni sohbet" aria-label="Yeni sohbet">✎</button>
+  <button class="ib" id="setBtn" title="Ayarlar" aria-label="Ayarlar">⚙</button>
+</header>
+
+<div id="chat"></div>
+
+<form id="form">
+  <textarea id="input" rows="1" placeholder="Kimi'ye bir şey sor…" enterkeyhint="send"></textarea>
+  <button id="send" type="submit" aria-label="Gönder">↑</button>
+</form>
+
+<dialog id="dlg">
+  <h3>Ayarlar</h3>
+  <label for="key">Site şifresi (yoksa boş bırak)</label>
+  <input id="key" type="password" placeholder="Şifre" autocomplete="off">
+  <div class="hint">Şifre yalnızca bu cihazda saklanır.</div>
+  <label for="model">Model</label>
+  <div class="row">
+    <select id="model"></select>
+    <button type="button" class="btn sm" id="fetchModels">Listele</button>
+  </div>
+  <div class="hint" id="modelHint">“Listele”ye basınca kullanılabilir model adları gelir.</div>
+  <label for="maxTok">Maksimum cevap uzunluğu (token)</label>
+  <div class="row">
+    <input id="maxTok" type="number" min="256" step="256" inputmode="numeric" placeholder="Boş = sunucu varsayılanı">
+    <button type="button" class="btn sm" id="maxBtn">Max</button>
+    <button type="button" class="btn sm" id="defBtn">Varsayılan</button>
+  </div>
+  <div class="hint">“Max” 32768 yazar. Sunucu daha düşük sınır koyarsa hata mesajı gelir, değeri düşür. Boş bırakırsan sunucu kendi varsayılanını kullanır.</div>
+  <label for="sys">Sistem talimatı (isteğe bağlı)</label>
+  <input id="sys" placeholder="Örn: Kısa ve Türkçe cevap ver.">
+  <div class="actions">
+    <button type="button" class="btn" id="cancel">Kapat</button>
+    <button type="button" class="btn pri" id="save">Kaydet</button>
+  </div>
+</dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v === null ? d : v }catch(e){ return d } },
+  set(k, v){ try{ localStorage.setItem(k, v) }catch(e){} }
+};
+let cfg = {
+  key: store.get('k_key',''), base: '/v1',
+  model: store.get('k_model','moonshotai/kimi-k3.1-pro'), sys: store.get('k_sys',''), max: store.get('k_max','32768')
+};
+let history = [], busy = false, ctrl = null;
+const chat = $('#chat');
+
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+function md(t){
+  const parts = esc(t).split(/```/);
+  return parts.map((p,i)=>{
+    if(i%2){ const code = p.replace(/^[a-zA-Z0-9+#-]*\n/,''); return '<pre><code>'+code+'</code></pre>' }
+    return p.replace(/`([^`\n]+)`/g,'<code>$1</code>')
+            .replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>')
+            .replace(/^#{1,3} (.+)$/gm,'<b>$1</b>')
+            .replace(/\n/g,'<br>');
+  }).join('');
+}
+function updateLabel(){ $('#modelLabel').textContent = cfg.model }
+function scrollDown(){ chat.scrollTop = chat.scrollHeight }
+
+function renderEmpty(){
+  chat.innerHTML = `<div class="empty"><h2>Bugün ne üzerinde çalışalım?</h2>
+  <p>Kimi ile Türkçe sohbet et, metin yazdır, kod düzelttir.</p>
+  <div class="chips">
+    <button class="chip">Bu hafta için basit bir çalışma planı hazırla</button>
+    <button class="chip">Bir e-postayı daha nazik hale getir</button>
+    <button class="chip">Python’da liste sıralamayı örnekle anlat</button>
+  </div></div>`;
+  chat.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ $('#input').value=c.textContent; send() });
+}
+
+function addMsg(role, html){
+  const m = document.createElement('div'); m.className = 'msg ' + (role==='user'?'user':'bot');
+  const b = document.createElement('div'); b.className = 'bubble'; b.innerHTML = html;
+  m.appendChild(b); chat.appendChild(m); scrollDown(); return {m,b};
+}
+
+async function send(){
+  const input = $('#input'); const text = input.value.trim();
+  if(!text || busy) return;
+  if(!history.length) chat.innerHTML = '';
+  input.value = ''; input.style.height = 'auto';
+  history.push({role:'user', content:text});
+  addMsg('user', esc(text));
+  const {m, b} = addMsg('bot', '<span class="dots"><span></span><span></span><span></span></span>');
+  busy = true; $('#send').disabled = true; ctrl = new AbortController();
+  let acc = '';
+  try{
+    const msgs = (cfg.sys ? [{role:'system', content:cfg.sys}] : []).concat(history);
+    const res = await fetch(cfg.base + '/chat/completions', {
+      method:'POST', signal: ctrl.signal,
+      headers:Object.assign({'Content-Type':'application/json'}, cfg.key ? {'Authorization':'Bearer ' + cfg.key} : {}),
+      body: JSON.stringify(Object.assign({model: cfg.model, messages: msgs, stream: true}, cfg.max ? {max_tokens: parseInt(cfg.max,10)} : {}))
+    });
+    if(!res.ok){
+      if(res.status === 401) setTimeout(openSettings, 300);
+      let d = ''; try{ const j = await res.json(); d = (j.error && j.error.message) || '' }catch(e){}
+      throw new Error('Hata ' + res.status + (d ? ': ' + d : ''));
+    }
+    const reader = res.body.getReader(), dec = new TextDecoder(); let buf = '';
+    while(true){
+      const {done, value} = await reader.read(); if(done) break;
+      buf += dec.decode(value, {stream:true});
+      const lines = buf.split('\n'); buf = lines.pop();
+      for(const ln of lines){
+        const l = ln.trim(); if(!l.startsWith('data:')) continue;
+        const d = l.slice(5).trim(); if(d === '[DONE]') continue;
+        try{
+          const j = JSON.parse(d); const delta = j.choices && j.choices[0] && j.choices[0].delta;
+          if(delta && !acc && (delta.reasoning_content || delta.reasoning)) b.innerHTML = '<span style="color:var(--mist)">Düşünüyor…</span>';
+          if(delta && delta.content){ acc += delta.content; b.innerHTML = md(acc); scrollDown() }
+        }catch(e){}
+      }
+    }
+    if(!acc) b.innerHTML = '<span class="err">Boş cevap geldi.</span>';
+    else{
+      history.push({role:'assistant', content:acc});
+      const meta = document.createElement('div'); meta.className = 'meta';
+      const cp = document.createElement('button'); cp.textContent = 'Kopyala';
+      cp.onclick = async()=>{ try{ await navigator.clipboard.writeText(acc); cp.textContent = 'Kopyalandı' }catch(e){ cp.textContent = 'Kopyalanamadı' } };
+      meta.appendChild(cp); m.appendChild(meta);
+    }
+  }catch(e){
+    if(e.name === 'AbortError'){ b.innerHTML = md(acc) || 'Durduruldu.' }
+    else{
+      history.pop();
+      const hint = /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? 'Bağlantı kurulamadı (' + e.message + '). İnterneti kontrol et. Site uyuyorsa ilk istek 1 dakika sürebilir, tekrar dene.' : e.message;
+      b.innerHTML = (acc ? md(acc) + '<br><br>' : '') + '<span class="err">' + esc(hint) + '</span>';
+    }
+  }finally{ busy = false; $('#send').disabled = false; ctrl = null; scrollDown() }
+}
+
+/* Ayarlar */
+const dlg = $('#dlg');
+function fillModels(list, sel){
+  const s = $('#model'); s.innerHTML = '';
+  const set = new Set(list); if(sel) set.add(sel);
+  set.forEach(id=>{ const o = document.createElement('option'); o.value = id; o.textContent = id; s.appendChild(o) });
+  s.value = sel || list[0];
+}
+function openSettings(){
+  $('#key').value = cfg.key; $('#maxTok').value = cfg.max; $('#sys').value = cfg.sys;
+  fillModels(JSON.parse(store.get('k_models','[]')), cfg.model);
+  dlg.showModal();
+}
+$('#fetchModels').onclick = async()=>{
+  const key = $('#key').value.trim(), base = cfg.base, hint = $('#modelHint');
+  hint.textContent = 'Modeller getiriliyor…';
+  try{
+    const r = await fetch(base + '/models', {headers: key ? {'Authorization':'Bearer ' + key} : {}});
+    if(!r.ok) throw new Error('Hata ' + r.status);
+    const j = await r.json(); const ids = (j.data||[]).map(x=>x.id).sort();
+    if(!ids.length) throw new Error('Liste boş');
+    store.set('k_models', JSON.stringify(ids)); fillModels(ids, $('#model').value);
+    hint.textContent = ids.length + ' model bulundu. `kimi-k3.1-pro` içeren adı seç.';
+  }catch(e){ hint.textContent = 'Liste alınamadı (' + e.message + '). Şifreyi kontrol et.' }
+};
+$('#save').onclick = ()=>{
+  cfg.key = $('#key').value.trim();
+  cfg.model = $('#model').value || cfg.model; cfg.sys = $('#sys').value.trim(); cfg.max = $('#maxTok').value.trim();
+  store.set('k_max',cfg.max); store.set('k_key',cfg.key); store.set('k_model',cfg.model); store.set('k_sys',cfg.sys);
+  updateLabel(); dlg.close();
+};
+$('#maxBtn').onclick = ()=>{ $('#maxTok').value = 32768 };
+$('#defBtn').onclick = ()=>{ $('#maxTok').value = '' };
+$('#cancel').onclick = ()=>dlg.close();
+$('#setBtn').onclick = openSettings;
+$('#clearBtn').onclick = ()=>{ if(ctrl) ctrl.abort(); history = []; renderEmpty() };
+$('#form').onsubmit = e=>{ e.preventDefault(); send() };
+$('#input').addEventListener('input', e=>{ e.target.style.height='auto'; e.target.style.height = Math.min(e.target.scrollHeight,140)+'px' });
+
+updateLabel(); renderEmpty();
+</script>
+</body>
+  </html>
+  
